@@ -1,8 +1,8 @@
 # midi-file
 
-Install with `yarn add @geomitron/midi-file` or `npm install @geomitron/midi-file`.
+Use midi-file to parse MIDI files into events and write them back to a file. Install the library with `yarn add @geomitron/midi-file` or `npm install @geomitron/midi-file`.
 
-The parser is loosely based on [midi-file-parser](https://github.com/NHQ/midi-file-parser) and [jasmid](https://github.com/gasman/jasmid), but totally rewritten to use arrays instead of strings for portability.
+The parser is loosely based on [midi-file-parser](https://github.com/NHQ/midi-file-parser) and [jasmid](https://github.com/gasman/jasmid). It’s a complete rewrite that uses arrays instead of strings for portability.
 
 ## Typescript Usage
 
@@ -50,20 +50,18 @@ var outputBuffer = Buffer.from(output)
 fs.writeFileSync('copy_star_wars.mid', outputBuffer)
 ```
 
-The intermediate representation has a 'header' and 'tracks', and each track is an array of events.
+The parsed object contains a 'header' and 'tracks'. Each track is an array of events.
 
 ## Explicit Formatting
 
-Options are provided to `writeMidi` to control various ambiguities in the MIDI file format.
+MIDI allows several ways to encode the same event. By default, `writeMidi` uses each event’s formatting flags to reproduce the file you read with `parseMidi` exactly.
 
-The following will use byte 0x09 for noteOff messages with velocity zero. (Typically such messages use 0x08).
-It will also use running status bytes to compress consecutive events when possible.
+To override those flags for the whole file, pass options to `writeMidi`. This is useful when you generate events yourself.
+In this example, `writeMidi` uses 0x09 instead of the usual 0x08 for noteOff messages with zero velocity. It also uses running status bytes to compress consecutive events when possible.
 
 ```js
 var output = writeMidi(parsed, { useByte9ForNoteOff: true, running: true })
 ```
 
-When parsing the file with `readMidi`, each compressed event using running status bytes will have a `running` flag set on it.
-Similarly, each `noteOff` event that was encoded using 0x09 will have a `byte9` property set on it.
-
-By default, `writeMidi` will defer to each event to indicate the behavior it should use for encoding such ambiguities, which will produce an exact copy of the original file read with `parseMidi`.  However, these options to `writeMidi` allow the behavior to be overridden at the top-level, which may be relevant if you are generating the MIDI events, rather than just reading them from a file.
+When you parse a file with `parseMidi`, each event compressed with running status bytes has the `running` flag set.
+Each `noteOff` event encoded with 0x09 has the `byte9` property set.
